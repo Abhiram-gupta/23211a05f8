@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Optimization Dashboard</title>
+    <meta name="description" content="An interactive full-workflow dashboard for candidate registration, authentication, data fetching, Multiple Knapsack optimization solving, and submission to the AffordMed evaluation-service.">
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/index.css">
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <i class="fa-solid fa-truck-ramp-box logo-icon"></i>
+                <div class="logo-text">
+                    <h1>Vehicle Optimization</h1>
+                    <span>Optimization Workflow Hub</span>
+                </div>
+            </div>
+            <div class="status-badge" id="auth-status">
+                <span class="dot red"></span>
+                <span class="text">Disconnected</span>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-main">
+            <!-- Left Sidebar - Control Panel -->
+            <section class="control-panel">
+                <!-- Credentials Section -->
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-user-gear"></i> Candidate Credentials</h2>
+                        <button type="button" class="btn btn-icon" id="toggle-config-btn" title="Toggle Config Visibility">
+                            <i class="fa-solid fa-chevron-up"></i>
+                        </button>
+                    </div>
+                    <form id="config-form" class="card-body">
+                        <div class="input-grid">
+                            <div class="input-group">
+                                <label for="name">Full Name</label>
+                                <input type="text" id="name" required placeholder="Name">
+                            </div>
+                            <div class="input-group">
+                                <label for="rollNo">Roll Number</label>
+                                <input type="text" id="rollNo" required placeholder="ROLL12345">
+                            </div>
+                            <div class="input-group">
+                                <label for="email">Email Address</label>
+                                <input type="email" id="email" required placeholder="a@example.com">
+                            </div>
+                            <div class="input-group">
+                                <label for="mobileNo">Mobile Number</label>
+                                <input type="text" id="mobileNo" required placeholder="9999999999">
+                            </div>
+                            <div class="input-group">
+                                <label for="githubUsername">GitHub Username</label>
+                                <input type="text" id="githubUsername" required placeholder="abhiram-github">
+                            </div>
+                            <div class="input-group">
+                                <label for="accessCode">Access Code (6 chars)</label>
+                                <input type="text" id="accessCode" required maxlength="6" placeholder="ABCDEF">
+                            </div>
+                        </div>
+
+                        <div class="divider"></div>
+
+                        <div class="input-grid">
+                            <div class="input-group">
+                                <label for="submissionEndpoint">Submit Endpoint</label>
+                                <input type="text" id="submissionEndpoint" required placeholder="/vehicles">
+                            </div>
+                            <div class="input-group">
+                                <label for="submissionFormat">Submit Format</label>
+                                <select id="submissionFormat">
+                                    <option value="format_a">Format A (Flat List of Tasks & Depot IDs)</option>
+                                    <option value="format_b">Format B (Depot objects with Tasks lists)</option>
+                                    <option value="format_c">Format C (Depot ID String to Tasks lists)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-full" id="save-config-btn">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Configuration
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Workflow Execution Cards -->
+                <div class="card glass-card workflow-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-list-check"></i> Step-by-Step Workflow</h2>
+                    </div>
+                    <div class="card-body workflow-steps">
+                        <!-- Step 1: Register -->
+                        <div class="step-item" id="step-register">
+                            <div class="step-num">1</div>
+                            <div class="step-content">
+                                <h3>Register Client</h3>
+                                <p>Generate Client ID and Client Secret on AffordMed server.</p>
+                                <button type="button" class="btn btn-secondary" id="btn-register">
+                                    <i class="fa-solid fa-id-card"></i> Register
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Authenticate -->
+                        <div class="step-item disabled" id="step-auth">
+                            <div class="step-num">2</div>
+                            <div class="step-content">
+                                <h3>Authenticate</h3>
+                                <p>Exchange client credentials for a temporary Authorization Bearer token.</p>
+                                <button type="button" class="btn btn-secondary" id="btn-auth" disabled>
+                                    <i class="fa-solid fa-key"></i> Authenticate
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Fetch Data -->
+                        <div class="step-item disabled" id="step-fetch">
+                            <div class="step-num">3</div>
+                            <div class="step-content">
+                                <h3>Fetch Input Data</h3>
+                                <p>Download depots (mechanic hours) and vehicles (tasks duration & impact) from APIs.</p>
+                                <button type="button" class="btn btn-secondary" id="btn-fetch" disabled>
+                                    <i class="fa-solid fa-cloud-arrow-down"></i> Fetch Data
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Optimize & Solve -->
+                        <div class="step-item disabled" id="step-solve">
+                            <div class="step-num">4</div>
+                            <div class="step-content">
+                                <h3>Solve Optimization</h3>
+                                <p>Run Multiple Knapsack branch-and-bound solver to assign tasks optimal to depots.</p>
+                                <button type="button" class="btn btn-secondary" id="btn-solve" disabled>
+                                    <i class="fa-solid fa-calculator"></i> Run Solver
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Step 5: Submit -->
+                        <div class="step-item disabled" id="step-submit">
+                            <div class="step-num">5</div>
+                            <div class="step-content">
+                                <h3>Submit Solution</h3>
+                                <p>Push the computed optimal schedule back to evaluation service.</p>
+                                <button type="button" class="btn btn-accent" id="btn-submit" disabled>
+                                    <i class="fa-solid fa-paper-plane"></i> Submit Solution
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Area - Results & Visualizations -->
+            <section class="visualization-panel">
+                <!-- Navigation Tabs -->
+                <div class="tabs-header glass-card">
+                    <button class="tab-btn active" data-tab="tab-console">
+                        <i class="fa-solid fa-terminal"></i> Activity Log
+                    </button>
+                    <button class="tab-btn" data-tab="tab-data">
+                        <i class="fa-solid fa-table-list"></i> Input Data
+                    </button>
+                    <button class="tab-btn" data-tab="tab-visualizer">
+                        <i class="fa-solid fa-chart-gantt"></i> Optimization Visualizer
+                    </button>
+                    <button class="tab-btn" data-tab="tab-payload">
+                        <i class="fa-solid fa-file-code"></i> Submission Payload
+                    </button>
+                </div>
+
+                <!-- Tab Contents -->
+                <div class="tabs-content">
+                    <!-- Tab: Activity Log -->
+                    <div class="tab-pane active" id="tab-console">
+                        <div class="card glass-card full-height-card">
+                            <div class="card-header">
+                                <h2><i class="fa-solid fa-terminal"></i> Console Output</h2>
+                                <button class="btn btn-sm btn-secondary" id="clear-console-btn">
+                                    <i class="fa-solid fa-trash-can"></i> Clear
+                                </button>
+                            </div>
+                            <div class="card-body console-body" id="console-output">
+                                <div class="console-line system">Dashboard loaded. Complete candidate credentials to start the workflow.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Input Data -->
+                    <div class="tab-pane" id="tab-data">
+                        <div class="grid-2">
+                            <!-- Depots Table -->
+                            <div class="card glass-card">
+                                <div class="card-header">
+                                    <h2><i class="fa-solid fa-warehouse"></i> Depots (<span id="depots-count">0</span>)</h2>
+                                </div>
+                                <div class="card-body table-wrapper">
+                                    <table id="depots-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Depot ID</th>
+                                                <th>Mechanic Hours Capacity</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td colspan="2" class="placeholder-row">No data fetched yet.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Vehicles Table -->
+                            <div class="card glass-card">
+                                <div class="card-header">
+                                    <h2><i class="fa-solid fa-truck"></i> Vehicle Tasks (<span id="vehicles-count">0</span>)</h2>
+                                </div>
+                                <div class="card-body table-wrapper">
+                                    <table id="vehicles-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Task ID</th>
+                                                <th>Duration (Hours)</th>
+                                                <th>Impact Value</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td colspan="3" class="placeholder-row">No data fetched yet.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Visualizer -->
+                    <div class="tab-pane" id="tab-visualizer">
+                        <div class="visualizer-container">
+                            <!-- Summary Row -->
+                            <div class="visualizer-summary grid-3">
+                                <div class="summary-box glass-card">
+                                    <span class="label">Total Optimal Impact</span>
+                                    <span class="value" id="stat-total-impact">0</span>
+                                </div>
+                                <div class="summary-box glass-card">
+                                    <span class="label">Tasks Allocated</span>
+                                    <span class="value" id="stat-allocated-tasks">0 / 0</span>
+                                </div>
+                                <div class="summary-box glass-card">
+                                    <span class="label">Time Elapsed</span>
+                                    <span class="value" id="stat-time-elapsed">0 ms</span>
+                                </div>
+                            </div>
+
+                            <!-- Depots Allocations -->
+                            <div class="card glass-card">
+                                <div class="card-header">
+                                    <h2><i class="fa-solid fa-chart-column"></i> Depot Capacity & Allocations</h2>
+                                </div>
+                                <div class="card-body allocations-list" id="allocations-container">
+                                    <div class="placeholder-row pad-all">Run the optimizer to visualize task assignments.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Payload -->
+                    <div class="tab-pane" id="tab-payload">
+                        <div class="card glass-card full-height-card">
+                            <div class="card-header">
+                                <h2><i class="fa-solid fa-code"></i> JSON Payload Preview</h2>
+                                <div class="header-actions">
+                                    <button class="btn btn-sm btn-secondary" id="copy-payload-btn">
+                                        <i class="fa-solid fa-copy"></i> Copy JSON
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body code-editor">
+                                <pre><code id="payload-code-block">{ "message": "No solution computed yet." }</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 Afford Medical Technologies Private Limited. All Rights Reserved.</p>
+            <p>Developer Integration Tools v1.0.0</p>
+        </footer>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast" id="toast-notification">
+        <i class="fa-solid fa-circle-info toast-icon"></i>
+        <span class="toast-message">Configuration saved.</span>
+    </div>
+
+    <script src="/static/index.js"></script>
+</body>
+</html>
